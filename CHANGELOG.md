@@ -2,6 +2,27 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.0.0] - 2026-12-03
+
+### Breaking
+
+- **Requires OTP 28+**. Support for OTP < 28 has been dropped.
+  `minimum_otp_vsn` is set to `"28"` in rebar.config.
+
+### Changed
+
+- CI now tests on OTP 28 and 29 (Linux, macOS) plus FreeBSD 14.2 / OTP 28.
+  OTP 27 has been removed from the CI matrix.
+- Extracted repeated `try ... catch _:_ -> ok end` patterns into named helper
+  functions: `safe_close/1` (couchbeam_view, couchbeam_changes),
+  `safe_unlink/1` / `safe_exit/2` (couchbeam_util),
+  `safe_terminate/3` (couchbeam_replicator), `safe_unload_meck/1` (tests).
+- Replaced inline anonymous functions in `couchbeam_view` with explicit named
+  functions: `fetch_view_rows/3`, `fetch_view_total_rows/3`,
+  `fetch_view_first/3`, `start_view_stream/5`.
+- `couchbeam_changes:parse_lines/2` now catches the specific
+  `throw:{invalid_json, _}` instead of a catch-all.
+
 ## [2.1.0] - 2026-06-09
 
 ### Added

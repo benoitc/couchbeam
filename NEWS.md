@@ -1,6 +1,14 @@
 couchbeam NEWS
 --------------
 
+version 3.0.0 / 2026-12-03
+---------------------------
+
+- **OTP 28+ required**: Support for OTP < 28 has been dropped
+- CI tests on OTP 28 and 29 (Linux, macOS), FreeBSD 14.2 / OTP 28
+- Internal cleanup: named helper functions replace repeated try/catch blocks
+  and inline anonymous functions
+
 version 2.0.0 / 2026-01-21
 ---------------------------
 
