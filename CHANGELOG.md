@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.0.1] - 2026-12-03
+
+### Dependencies
+
+- hackney: 4.12.5 (from 4.2.2)
+
 ## [3.0.0] - 2026-12-03
 
 ### Breaking

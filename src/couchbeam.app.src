@@ -6,7 +6,7 @@
 
 {application, couchbeam,
  [{description, "Erlang CouchDB client"},
-  {vsn, "3.0.0"},
+  {vsn, "3.0.1"},
   {modules, []},
   {registered, [
     couchbeam_sup
