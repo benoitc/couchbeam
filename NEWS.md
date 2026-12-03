@@ -37,7 +37,7 @@ The following modules have been removed as part of the architecture simplificati
 ### Dependencies
 
 - hackney 2.0.1 (process-per-connection model)
-- OTP 27+ (for stdlib json module)
+- OTP 28+ (for stdlib json module)
 
 ### Migration
 

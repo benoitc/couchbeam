@@ -24,7 +24,7 @@ Doc = #{<<"_id">> => <<"hello">>, <<"message">> => <<"world">>},
 
 ## Requirements
 
-- **OTP 27+** (uses the built-in `json` module)
+- **OTP 28+** (uses the built-in `json` module)
 - **hackney 2.0.1+**
 
 ## Installation

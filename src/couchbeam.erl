@@ -1335,7 +1335,7 @@ basic_doc_test() ->
     after
         erase(mock_docs),
         erase(mock_uuid_counter),
-        try meck:unload(couchbeam_uuids) catch _:_ -> ok end,
+        safe_unload_meck(couchbeam_uuids),
         couchbeam_mocks:teardown()
     end.
 
@@ -1560,7 +1560,7 @@ copy_doc_test() ->
     after
         erase(mock_docs),
         erase(mock_uuid_counter),
-        try meck:unload(couchbeam_uuids) catch _:_ -> ok end,
+        safe_unload_meck(couchbeam_uuids),
         couchbeam_mocks:teardown()
     end.
 
@@ -1727,7 +1727,7 @@ replicate_test() ->
     after
         erase(mock_docs),
         erase(mock_uuid_counter),
-        try meck:unload(couchbeam_uuids) catch _:_ -> ok end,
+        safe_unload_meck(couchbeam_uuids),
         couchbeam_mocks:teardown()
     end.
 
@@ -1764,5 +1764,8 @@ replicate_mock_handle(post, Url, Body) ->
     end;
 replicate_mock_handle(Method, Url, Body) ->
     doc_mock_handle_request(Method, Url, [], Body).
+
+safe_unload_meck(Mod) ->
+    try meck:unload(Mod) catch _:_ -> ok end.
 
 -endif.

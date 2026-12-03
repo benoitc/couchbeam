@@ -100,17 +100,36 @@ fetch_async(Db, ViewName, Options) ->
     end.
 
 fetch_sync(Db, ViewName, Options) ->
-    make_view(Db, ViewName, Options, fetch_sync_fun(Db)).
+    make_view(Db, ViewName, Options, fun(Args, Url) -> fetch_view_rows(Db, Url, Args) end).
 
-fetch_sync_fun(Db) ->
-    fun(Args, Url) ->
-        case view_request(Db, Url, Args) of
-            {ok, _, _, Ref} ->
-                Props = couchbeam_httpc:json_body(Ref),
-                {ok, maps:get(<<"rows">>, Props)};
-            Error ->
-                Error
-        end
+fetch_view_rows(Db, Url, Args) ->
+    case view_request(Db, Url, Args) of
+        {ok, _, _, Ref} ->
+            Props = couchbeam_httpc:json_body(Ref),
+            {ok, maps:get(<<"rows">>, Props)};
+        Error ->
+            Error
+    end.
+
+fetch_view_total_rows(Db, Url, Args) ->
+    case view_request(Db, Url, Args) of
+        {ok, _, _, Ref} ->
+            Props = couchbeam_httpc:json_body(Ref),
+            maps:get(<<"total_rows">>, Props);
+        Error ->
+            Error
+    end.
+
+fetch_view_first(Db, Url, Args) ->
+    case view_request(Db, Url, Args) of
+        {ok, _, _, Ref} ->
+            Props = couchbeam_httpc:json_body(Ref),
+            case maps:get(<<"rows">>, Props) of
+                [] -> {ok, nil};
+                [Row] -> {ok, Row}
+            end;
+        Error ->
+            Error
     end.
 
 -spec show(db(), {binary(), binary()}) ->
@@ -196,18 +215,19 @@ stream(Db, ViewName, Options) ->
                          Pid ->
                              {Pid, proplists:delete(stream_to, Options)}
                      end,
-    make_view(Db, ViewName, Options1, fun(Args, Url) ->
-                                              Ref = make_ref(),
-                                              Req = {Db, Url, Args},
-                                              AsyncMode = proplists:get_value(async, Options, normal),
-                                              %% Spawn linked process instead of using supervisor
-                                              StreamPid = spawn_link(fun() ->
-                                                  init_view_stream(To, Ref, Req, Options, AsyncMode)
-                                              end),
-                                              %% Store in process dictionary for cancel/stream_next
-                                              put({view_stream, Ref}, StreamPid),
-                                              {ok, Ref}
-                                      end).
+    make_view(Db, ViewName, Options1, fun(Args, Url) -> start_view_stream(Db, Url, Args, To, Options) end).
+
+start_view_stream(Db, Url, Args, To, Options) ->
+    Ref = make_ref(),
+    Req = {Db, Url, Args},
+    AsyncMode = proplists:get_value(async, Options, normal),
+    %% Spawn linked process instead of using supervisor
+    StreamPid = spawn_link(fun() ->
+        init_view_stream(To, Ref, Req, Options, AsyncMode)
+    end),
+    %% Store in process dictionary for cancel/stream_next
+    put({view_stream, Ref}, StreamPid),
+    {ok, Ref}.
 
 
 cancel_stream(Ref) ->
@@ -262,15 +282,7 @@ count(Db, ViewName, Options)->
     Options1 = couchbeam_util:force_param(limit, 0, Options),
 
     %% make the request
-    make_view(Db, ViewName, Options1, fun(Args, Url) ->
-                                              case view_request(Db, Url, Args) of
-                                                  {ok, _, _, Ref} ->
-                                                      Props = couchbeam_httpc:json_body(Ref),
-                                                      maps:get(<<"total_rows">>, Props);
-                                                  Error ->
-                                                      Error
-                                              end
-                                      end).
+    make_view(Db, ViewName, Options1, fun(Args, Url) -> fetch_view_total_rows(Db, Url, Args) end).
 
 -spec first(Db::db()) -> {ok, Row::ejson_object()} | {error, term()}.
 first(Db) ->
@@ -311,20 +323,7 @@ first(Db, ViewName, Options) ->
     Options1 = couchbeam_util:force_param(limit, 1, Options),
 
     %% make the request
-    make_view(Db, ViewName, Options1, fun(Args, Url) ->
-                                              case view_request(Db, Url, Args) of
-                                                  {ok, _, _, Ref} ->
-                                                      Props = couchbeam_httpc:json_body(Ref),
-                                                      case maps:get(<<"rows">>, Props) of
-                                                          [] ->
-                                                              {ok, nil};
-                                                          [Row] ->
-                                                              {ok, Row}
-                                                      end;
-                                                  Error ->
-                                                      Error
-                                              end
-                                      end).
+    make_view(Db, ViewName, Options1, fun(Args, Url) -> fetch_view_first(Db, Url, Args) end).
 
 -spec fold(Function::function(), Acc::any(), Db::db(),
            ViewName::'all_docs' | {DesignName::design_name(), ViewName::view_name()})
@@ -682,20 +681,23 @@ continue_view(#view_stream_state{ref = Ref, mref = MRef, owner = Owner,
         {'DOWN', MRef, _, _, _} ->
             exit(normal);
         {Ref, cancel} ->
-            try hackney:close(ClientRef) catch _:_ -> ok end,
+            safe_close(ClientRef),
             Owner ! {Ref, ok};
         {Ref, stream_next} when Done ->
-            try hackney:close(ClientRef) catch _:_ -> ok end,
+            safe_close(ClientRef),
             Owner ! {Ref, done};
         {Ref, stream_next} ->
             view_stream_loop(State#view_stream_state{async = normal})
     end;
 continue_view(#view_stream_state{owner = Owner, ref = Ref,
                                  client_ref = ClientRef}, true) ->
-    try hackney:close(ClientRef) catch _:_ -> ok end,
+    safe_close(ClientRef),
     Owner ! {Ref, done};
 continue_view(State, false) ->
     maybe_continue_view(State).
+
+safe_close(ClientRef) ->
+    try hackney:close(ClientRef) catch _:_ -> ok end.
 
 maybe_continue_view(#view_stream_state{ref = Ref, mref = MRef, owner = Owner,
                                         client_ref = ClientRef,
