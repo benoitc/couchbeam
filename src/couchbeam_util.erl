@@ -195,8 +195,8 @@ shutdown_sync(Pid) when not is_pid(Pid)->
 shutdown_sync(Pid) ->
     MRef = erlang:monitor(process, Pid),
     try
-        try unlink(Pid) catch _:_ -> ok end,
-        try exit(Pid, shutdown) catch _:_ -> ok end,
+        safe_unlink(Pid),
+        safe_exit(Pid, shutdown),
         receive
         {'DOWN', MRef, _, _, _} ->
             ok
@@ -204,6 +204,12 @@ shutdown_sync(Pid) ->
     after
         erlang:demonitor(MRef, [flush])
     end.
+
+safe_unlink(Pid) ->
+    try unlink(Pid) catch _:_ -> ok end.
+
+safe_exit(Pid, Reason) ->
+    try exit(Pid, Reason) catch _:_ -> ok end.
 
 %% @doc Start depedent applications of App.
 -spec start_app_deps(atom()) -> ok.

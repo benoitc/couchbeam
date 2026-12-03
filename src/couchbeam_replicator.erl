@@ -129,10 +129,13 @@ init({Source, TargetMod, TargetArgs, Opts}) ->
 
 terminate(Reason, _State, #data{target_mod = TMod, target_state = TS}) ->
     case erlang:function_exported(TMod, terminate, 2) of
-        true -> try TMod:terminate(Reason, TS) catch _:_ -> ok end;
+        true -> safe_terminate(TMod, Reason, TS);
         false -> ok
     end,
     ok.
+
+safe_terminate(TMod, Reason, TS) ->
+    try TMod:terminate(Reason, TS) catch _:_ -> ok end.
 
 code_change(_OldVsn, State, Data, _Extra) ->
     {ok, State, Data}.

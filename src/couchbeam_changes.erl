@@ -340,7 +340,7 @@ decode_data(Data, #state{feed_type = longpoll, parser = Parser,
     case Parser1 of
         #st{phase = done} ->
             %% All results parsed - close this connection before reconnecting
-            try hackney:close(ClientRef) catch _:_ -> ok end,
+            safe_close(ClientRef),
             maybe_reconnect(State1#state{parser = Parser1});
         _ ->
             maybe_continue(State1#state{parser = Parser1})
@@ -359,11 +359,11 @@ parse_lines(Buffer, State) ->
                 Change when is_map(Change) ->
                     State1 = send_change(Change, State),
                     parse_lines(Rest, State1);
-                _ ->
+                _Other ->
                     %% Not a JSON object, skip this line
                     parse_lines(Rest, State)
             catch
-                _:_ ->
+                throw:{invalid_json, _Reason} ->
                     %% Invalid JSON, skip this line
                     parse_lines(Rest, State)
             end;
@@ -404,7 +404,10 @@ flush_buffer(#state{buffer = Buffer, owner = Owner, ref = Ref} = State) ->
 maybe_close(#state{client_ref = nil}) ->
     ok;
 maybe_close(#state{client_ref = ClientRef}) ->
-    hackney:close(ClientRef).
+    safe_close(ClientRef).
+
+safe_close(ClientRef) ->
+    try hackney:close(ClientRef) catch _:_ -> ok end.
 
 %% ------------------------------------------------------------------
 %% Internal: Option parsing

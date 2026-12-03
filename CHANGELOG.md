@@ -24,9 +24,9 @@ All notable changes to this project will be documented in this file.
 
 ### Compatibility
 
-- Requires OTP 27+. Dropped the OTP-version crypto shim and now always use
+- Requires OTP 28+. Dropped the OTP-version crypto shim and now always use
   `crypto:mac/4`.
-- CI runs on OTP 27, 28 and 29.
+- CI runs on OTP 28 and 29.
 
 ### Testing
 

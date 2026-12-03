@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        otp: ['27.3', '28.0', '29.0']
+        otp: ['28.0', '29.0']
         rebar3: ['3.25.0']
 
     steps:
@@ -55,7 +55,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        otp: ['27.3', '28.0', '29.0']
+        otp: ['28.0', '29.0']
         rebar3: ['3.25.0']
 
     steps:
@@ -152,7 +152,7 @@ jobs:
     - name: Setup Erlang/OTP
       uses: erlef/setup-beam@v1
       with:
-        otp-version: '27.3'
+        otp-version: '29.0'
         rebar3-version: '3.25.0'
 
     - name: Cache dependencies
@@ -161,9 +161,9 @@ jobs:
         path: |
           _build
           ~/.cache/rebar3
-        key: integration-otp-27-${{ hashFiles('rebar.lock') }}
+        key: integration-otp-29-${{ hashFiles('rebar.lock') }}
         restore-keys: |
-          integration-otp-27-
+          integration-otp-29-
 
     - name: Compile
       run: rebar3 compile
